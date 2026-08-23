@@ -42,6 +42,7 @@ enum Hotkey
   HK_DECREASE_EMULATION_SPEED,
   HK_INCREASE_EMULATION_SPEED,
   HK_TOGGLE_THROTTLE,
+  HK_FAST_FORWARD_TOGGLE,
 
   HK_FRAME_ADVANCE,
   HK_FRAME_ADVANCE_DECREASE_SPEED,
@@ -260,4 +261,14 @@ void GetStatus(bool ignore_focus);
 bool IsEnabled();
 void Enable(bool enable_toggle);
 bool IsPressed(int Id, bool held);
+
+// Combines the "hold" fast-forward hotkey (HK_TOGGLE_THROTTLE) with a latch driven by the
+// "toggle" fast-forward hotkey (HK_FAST_FORWARD_TOGGLE) and returns whether fast-forward
+// should currently be active. Call this exactly once per GetStatus() poll, since it consumes
+// the button press edge used to flip the latch.
+bool UpdateFastForward();
+
+// Turns the fast-forward latch off. Call when emulation starts or stops so that the latch
+// doesn't survive into an unrelated session.
+void ClearFastForward();
 }  // namespace HotkeyManagerEmu

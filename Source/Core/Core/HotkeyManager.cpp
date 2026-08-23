@@ -46,6 +46,7 @@ constexpr std::array<const char*, NUM_HOTKEYS> s_hotkey_labels{{
     _trans("Decrease Emulation Speed"),
     _trans("Increase Emulation Speed"),
     _trans("Disable Emulation Speed Limit"),
+    _trans("Fast Forward (Toggle)"),
 
     _trans("Frame Advance"),
     _trans("Frame Advance Decrease Speed"),
@@ -207,6 +208,7 @@ namespace HotkeyManagerEmu
 static std::array<u32, NUM_HOTKEY_GROUPS> s_hotkey_down;
 static HotkeyStatus s_hotkey;
 static bool s_enabled;
+static bool s_fast_forward_latched;
 
 static InputConfig s_config("Hotkeys", _trans("Hotkeys"), "Hotkeys", "Hotkeys");
 
@@ -251,6 +253,19 @@ bool IsPressed(int id, bool held)
   return false;
 }
 
+bool UpdateFastForward()
+{
+  if (IsPressed(HK_FAST_FORWARD_TOGGLE, false))
+    s_fast_forward_latched = !s_fast_forward_latched;
+
+  return s_fast_forward_latched || IsPressed(HK_TOGGLE_THROTTLE, true);
+}
+
+void ClearFastForward()
+{
+  s_fast_forward_latched = false;
+}
+
 void Initialize()
 {
   if (s_config.ControllersNeedToBeCreated())
@@ -262,6 +277,7 @@ void Initialize()
   LoadConfig();
 
   s_hotkey_down = {};
+  s_fast_forward_latched = false;
 
   s_enabled = true;
 }
@@ -299,7 +315,7 @@ constexpr std::array<HotkeyGroupInfo, NUM_HOTKEY_GROUPS> s_groups_info = {
     {{_trans("General"), HK_OPEN, HK_REQUEST_GOLF_CONTROL},
 #endif  // USE_RETRO_ACHIEVEMENTS
      {_trans("Volume"), HK_VOLUME_DOWN, HK_VOLUME_TOGGLE_MUTE},
-     {_trans("Emulation Speed"), HK_DECREASE_EMULATION_SPEED, HK_TOGGLE_THROTTLE},
+     {_trans("Emulation Speed"), HK_DECREASE_EMULATION_SPEED, HK_FAST_FORWARD_TOGGLE},
      {_trans("Frame Advance"), HK_FRAME_ADVANCE, HK_FRAME_ADVANCE_RESET_SPEED},
      {_trans("Movie"), HK_START_RECORDING, HK_READ_ONLY_MODE},
      {_trans("Stepping"), HK_STEP, HK_SKIP},
