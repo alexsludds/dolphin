@@ -22,14 +22,14 @@ jobs:
 
     steps:
       - name: Check out the fork
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
         with:
           submodules: recursive
           # The version name comes from `git describe`, which needs the full history.
           fetch-depth: 0
 
       - name: Set up JDK 21
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "21"
@@ -39,13 +39,14 @@ jobs:
         with:
           packages: ""
 
+      # The NDK and CMake versions are pinned by app/build.gradle.kts, so install exactly those.
+      # Anything else that's missing (SDK platform, build tools) is auto-downloaded by AGP.
       - name: Install the NDK and CMake the build asks for
         run: |
           set -eux
           sdkmanager --install \
             "platform-tools" \
-            "platforms;android-37" \
-            "build-tools;37.0.0" \
+            "platforms;android-37.0" \
             "ndk;30.0.15729638" \
             "cmake;3.31.6"
 
@@ -56,7 +57,7 @@ jobs:
         working-directory: Source/Android
         run: |
           set -eux
-          ./gradlew --no-daemon --stacktrace assembleDebug \
+          ./gradlew --no-daemon --stacktrace :app:assembleDebug \
             -PdolphinAbi="${{ github.event.inputs.abi || 'arm64-v8a' }}"
 
       - name: Upload the APK
