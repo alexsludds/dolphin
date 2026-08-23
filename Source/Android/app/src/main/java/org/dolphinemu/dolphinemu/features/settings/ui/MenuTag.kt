@@ -52,6 +52,7 @@ enum class MenuTag {
     WIIMOTE_MOTION_INPUT_2("wiimote_motion_input", 1),
     WIIMOTE_MOTION_INPUT_3("wiimote_motion_input", 2),
     WIIMOTE_MOTION_INPUT_4("wiimote_motion_input", 3),
+    HOTKEYS("hotkeys"),
     GPU_DRIVERS("gpu_drivers");
 
     var tag: String
@@ -75,12 +76,16 @@ enum class MenuTag {
     }
 
     val correspondingEmulatedController: EmulatedController
-        get() = if (isGCPadMenu) EmulatedController.getGcPad(subType) else if (isWiimoteMenu) EmulatedController.getWiimote(
-            subType
-        ) else throw UnsupportedOperationException()
+        get() = if (isGCPadMenu) EmulatedController.getGcPad(subType)
+        else if (isWiimoteMenu) EmulatedController.getWiimote(subType)
+        else if (isHotkeyMenu) EmulatedController.getHotkeys()
+        else throw UnsupportedOperationException()
 
     val isSerialPort1Menu: Boolean
         get() = this == CONFIG_SERIALPORT1
+
+    val isHotkeyMenu: Boolean
+        get() = this == HOTKEYS
 
     val isGCPadMenu: Boolean
         get() = this == GCPAD_1 || this == GCPAD_2 || this == GCPAD_3 || this == GCPAD_4

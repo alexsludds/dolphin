@@ -56,6 +56,13 @@ class EmulatedController private constructor(private val pointer: Long) : Contro
         external fun getWiimote(controllerIndex: Int): EmulatedController
 
         @JvmStatic
+        external fun getHotkeys(): EmulatedController
+
+        /** The "Emulation Speed" hotkey group, which contains the fast-forward hotkeys. */
+        @JvmStatic
+        external fun getHotkeySpeedGroup(): ControlGroup
+
+        @JvmStatic
         external fun getWiimoteAttachment(
             controllerIndex: Int,
             attachmentIndex: Int

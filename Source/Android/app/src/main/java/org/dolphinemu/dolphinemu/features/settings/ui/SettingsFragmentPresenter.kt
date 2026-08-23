@@ -174,6 +174,8 @@ class SettingsFragmentPresenter(
                 controllerNumber
             )
 
+            MenuTag.HOTKEYS -> addHotkeySettings(sl)
+
             else -> throw UnsupportedOperationException("Unimplemented menu")
         }
 
@@ -188,6 +190,11 @@ class SettingsFragmentPresenter(
         sl.add(SubmenuSetting(context, R.string.gcpad_settings, MenuTag.GCPAD_TYPE))
         if (settings!!.isWii) {
             sl.add(SubmenuSetting(context, R.string.wiimote_settings, MenuTag.WIIMOTE))
+        }
+        // Hotkey mappings are global, and the per-game settings screen doesn't write them out
+        // (it only saves the game INI), so only offer them from the global settings.
+        if (TextUtils.isEmpty(gameId)) {
+            sl.add(SubmenuSetting(context, R.string.hotkey_settings, MenuTag.HOTKEYS))
         }
 
         sl.add(HeaderSetting(context, R.string.setting_clear_info, 0))
@@ -2743,44 +2750,75 @@ class SettingsFragmentPresenter(
         val groupCount = container.getGroupCount()
         for (i in 0 until groupCount) {
             val group = container.getGroup(i)
-            val groupType = group.getGroupType()
-            if (groupTypeFilter != null && !groupTypeFilter.contains(groupType)) continue
+            if (groupTypeFilter != null && !groupTypeFilter.contains(group.getGroupType())) continue
 
-            sl.add(HeaderSetting(group.getUiName(), ""))
-
-            if (group.getDefaultEnabledValue() != ControlGroup.DEFAULT_ENABLED_ALWAYS) {
-                sl.add(
-                    SwitchSetting(
-                        context,
-                        ControlGroupEnabledSetting(group),
-                        R.string.enabled,
-                        0
-                    )
-                )
-            }
-
-            val controlCount = group.getControlCount()
-            for (j in 0 until controlCount) {
-                sl.add(InputMappingControlSetting(group.getControl(j), controller))
-            }
-
-            if (groupType == ControlGroup.TYPE_ATTACHMENTS) {
-                val attachmentSetting = group.getAttachmentSetting()
-                sl.add(
-                    SingleChoiceSetting(
-                        context, InputMappingIntSetting(attachmentSetting),
-                        R.string.wiimote_extensions, 0, R.array.wiimoteExtensionsEntries,
-                        R.array.wiimoteExtensionsValues,
-                        MenuTag.getWiimoteExtensionMenuTag(controllerNumber)
-                    )
-                )
-            }
-
-            val numericSettingCount = group.getNumericSettingCount()
-            for (j in 0 until numericSettingCount) {
-                addNumericSetting(sl, group.getNumericSetting(j))
-            }
+            addControlGroupMappingSettings(sl, controller, group)
         }
+    }
+
+    /**
+     * Adds the mapping settings and other control-specific settings of a single control group.
+     *
+     * @param sl         The list to place controller settings into.
+     * @param controller The encompassing controller.
+     * @param group      The control group to add settings for.
+     */
+    private fun addControlGroupMappingSettings(
+        sl: ArrayList<SettingsItem>,
+        controller: EmulatedController,
+        group: ControlGroup
+    ) {
+        sl.add(HeaderSetting(group.getUiName(), ""))
+
+        if (group.getDefaultEnabledValue() != ControlGroup.DEFAULT_ENABLED_ALWAYS) {
+            sl.add(
+                SwitchSetting(
+                    context,
+                    ControlGroupEnabledSetting(group),
+                    R.string.enabled,
+                    0
+                )
+            )
+        }
+
+        val controlCount = group.getControlCount()
+        for (j in 0 until controlCount) {
+            sl.add(InputMappingControlSetting(group.getControl(j), controller))
+        }
+
+        if (group.getGroupType() == ControlGroup.TYPE_ATTACHMENTS) {
+            val attachmentSetting = group.getAttachmentSetting()
+            sl.add(
+                SingleChoiceSetting(
+                    context, InputMappingIntSetting(attachmentSetting),
+                    R.string.wiimote_extensions, 0, R.array.wiimoteExtensionsEntries,
+                    R.array.wiimoteExtensionsValues,
+                    MenuTag.getWiimoteExtensionMenuTag(controllerNumber)
+                )
+            )
+        }
+
+        val numericSettingCount = group.getNumericSettingCount()
+        for (j in 0 until numericSettingCount) {
+            addNumericSetting(sl, group.getNumericSetting(j))
+        }
+    }
+
+    /**
+     * Adds the hotkey mapping screen.
+     *
+     * Only the Emulation Speed group is listed, because that's the only hotkey group the Android
+     * frontend actually acts on (see Source/Android/jni/HotkeyPoller.cpp). Listing the rest would
+     * let the user map hotkeys that silently do nothing.
+     */
+    private fun addHotkeySettings(sl: ArrayList<SettingsItem>) {
+        val hotkeys = EmulatedController.getHotkeys()
+
+        addControllerMetaSettings(sl, hotkeys)
+
+        sl.add(HeaderSetting(context, R.string.hotkeys_supported_description, 0))
+
+        addControlGroupMappingSettings(sl, hotkeys, EmulatedController.getHotkeySpeedGroup())
     }
 
     private fun addNumericSetting(sl: ArrayList<SettingsItem>, setting: NumericSetting) {

@@ -14,6 +14,8 @@ add_library(main SHARED
   GameList/GameFile.h
   GameList/GameFileCache.cpp
   GpuDriver.cpp
+  HotkeyPoller.cpp
+  HotkeyPoller.h
   InfinityConfig.cpp
   Input/Control.cpp
   Input/Control.h

@@ -67,6 +67,8 @@
     <string name="graphics_settings">Graphics Settings</string>
     <string name="gcpad_settings">GameCube Input</string>
     <string name="wiimote_settings">Wii Input</string>
+    <string name="hotkey_settings">Hotkeys</string>
+    <string name="hotkeys_supported_description">Map a physical controller button to these actions. \"Disable Emulation Speed Limit\" fast-forwards for as long as the button is held. \"Fast Forward (Toggle)\" turns fast-forward on with one press and off with the next. Hotkeys only work while a game is running, and only for the input device selected above.</string>
 
     <!-- General Preference Fragment -->
     <string name="general_submenu">General</string>
