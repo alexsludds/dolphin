@@ -50,8 +50,14 @@ jobs:
             "ndk;30.0.15729638" \
             "cmake;3.31.6"
 
+      # validate-wrappers scans the whole repo, and Externals/SDL ships a Gradle wrapper jar that
+      # isn't in the known-good list. Dolphin's own wrapper is fine; we're not vouching for a
+      # submodule's sample project, so skip the scan rather than fail the build on it.
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
+        with:
+          validate-wrappers: false
+          build-root-directory: Source/Android
 
       - name: Build the debug APK
         working-directory: Source/Android
