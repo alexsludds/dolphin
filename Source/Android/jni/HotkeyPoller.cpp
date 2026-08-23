@@ -15,6 +15,7 @@
 #include "Common/Flag.h"
 #include "Common/Thread.h"
 
+#include "Core/AchievementManager.h"
 #include "Core/Config/MainSettings.h"
 #include "Core/Config/UISettings.h"
 #include "Core/Core.h"
@@ -39,6 +40,15 @@ std::thread s_thread;
 void ShowEmulationSpeed()
 {
   const float emulation_speed = Config::Get(Config::MAIN_EMULATION_SPEED);
+
+  // Hardcore mode forces the speed limit back up to 100% and says so itself, so don't first
+  // announce a speed that's about to be overridden. Matches HotkeyScheduler.
+  if (AchievementManager::GetInstance().IsHardcoreModeActive() && emulation_speed < 1.0f &&
+      emulation_speed > 0.0f)
+  {
+    return;
+  }
+
   OSD::AddMessage(emulation_speed <= 0 ?
                       "Speed Limit: Unlimited" :
                       fmt::format("Speed Limit: {}%", std::lround(emulation_speed * 100.f)));
