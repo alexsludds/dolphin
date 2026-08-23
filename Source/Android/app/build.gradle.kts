@@ -105,7 +105,13 @@ android {
                     "-DCMAKE_BUILD_TYPE=RelWithDebInfo"
                     // , "-DENABLE_GENERIC=ON"
                 )
-                abiFilters("arm64-v8a", "x86_64") //, "armeabi-v7a", "x86"
+                // Fork change: the ABI list can be narrowed from the command line with
+                // -PdolphinAbi=arm64-v8a, which roughly halves CI build time when only a
+                // real device (and not the emulator) is being targeted.
+                val requestedAbis = (project.findProperty("dolphinAbi") as String?)
+                    ?.split(",")?.map { it.trim() }?.filter { it.isNotEmpty() }
+                    ?: listOf("arm64-v8a", "x86_64") //, "armeabi-v7a", "x86"
+                abiFilters(*requestedAbis.toTypedArray())
 
                 // Uncomment the line below if you don't want to build the C++ unit tests
                 //targets("main", "hook_impl", "main_hook", "gsl_alloc_hook", "file_redirect_hook")
