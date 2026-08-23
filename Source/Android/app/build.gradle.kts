@@ -79,11 +79,14 @@ android {
         }
 
         // Signed by debug key disallowing distribution on Play Store.
-        // Attaches "debug" suffix to version and package name, allowing installation alongside the release build.
+        //
+        // Fork change: upstream attaches a ".debug" suffix to the package name here so this build
+        // installs alongside a release build. That also gives it its own user data directory, since
+        // the directory comes from getExternalFilesDir() and Android derives that from the package
+        // name. This fork drops the suffix so it uses the standard user data directory instead —
+        // it replaces an official install rather than sitting beside one.
         debug {
             resValue("string", "app_name_suffixed", "Dolphin")
-            applicationIdSuffix = ".debug"
-            versionNameSuffix = "-debug"
             isJniDebuggable = true
         }
     }
