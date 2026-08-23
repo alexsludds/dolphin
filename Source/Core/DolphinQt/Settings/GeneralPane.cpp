@@ -176,7 +176,7 @@ void GeneralPane::CreateBasic()
   m_combobox_speedlimit = new ToolTipComboBox();
 
   m_combobox_speedlimit->addItem(tr("Unlimited"));
-  for (int i = 10; i <= 200; i += 10)  // from 10% to 200%
+  for (int i = 10; i <= 400; i += 10)  // from 10% to 400%
   {
     QString str;
     if (i != 100)
