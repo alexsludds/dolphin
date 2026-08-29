@@ -1,8 +1,9 @@
 name: Android APK
 
-# Builds an installable debug APK of this fork. The debug build type gives the app the
-# org.dolphinemu.dolphinemu.debug application ID, so it installs alongside an official
-# Dolphin build rather than replacing it.
+# Builds an installable debug APK of this fork. It is signed with the debug key, but the
+# ".debug" application ID suffix is dropped in app/build.gradle.kts, so it uses the standard
+# org.dolphinemu.dolphinemu package and user data directory. It replaces an official Dolphin
+# install rather than sitting beside one, and an official install must be uninstalled first.
 
 on:
   push:
