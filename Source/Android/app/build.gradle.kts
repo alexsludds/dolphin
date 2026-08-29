@@ -85,7 +85,17 @@ android {
         // the directory comes from getExternalFilesDir() and Android derives that from the package
         // name. This fork drops the suffix so it uses the standard user data directory instead —
         // it replaces an official install rather than sitting beside one.
+        //
+        // Fork change 2: when a keystore is supplied (see .github/workflows/android-apk.yml),
+        // sign with it instead of the auto-generated debug key. CI runners are ephemeral and
+        // generate a fresh debug key every build, which gives each build a different signing
+        // identity — Android then refuses to install one over another. A pinned keystore keeps
+        // the identity stable so releases update in place.
         debug {
+            if (project.hasProperty("keystore")) {
+                signingConfig = signingConfigs.getByName("release")
+            }
+
             resValue("string", "app_name_suffixed", "Dolphin")
             isJniDebuggable = true
         }

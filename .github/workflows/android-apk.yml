@@ -60,12 +60,86 @@ jobs:
           validate-wrappers: false
           build-root-directory: Source/Android
 
+      # CI runners are ephemeral, so AGP generates a throwaway debug key on every build and each
+      # APK ends up with a different signing identity. Android refuses to install one build over
+      # another when the identity changes, which would make every release a wipe-and-reinstall.
+      # Decode a pinned keystore instead. Kept outside the workspace so it can't be archived.
+      #
+      # If the secret is absent the build still works, it just falls back to a throwaway key and
+      # produces an APK that won't install over any other build.
+      #
+      # The values are exported as ORG_GRADLE_PROJECT_* rather than passed as -P flags, so the
+      # passwords never appear in a command line, in `set -x` output, or in the process table.
+      # Gradle maps each one to the project property build.gradle.kts reads.
+      - name: Decode the signing keystore
+        env:
+          SIGNING_KEYSTORE_BASE64: ${{ secrets.SIGNING_KEYSTORE_BASE64 }}
+          SIGNING_STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
+          SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
+          SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
+        run: |
+          set -eu
+          if [ -z "${SIGNING_KEYSTORE_BASE64:-}" ]; then
+            echo "::warning::No SIGNING_KEYSTORE_BASE64 secret. Falling back to an ephemeral" \
+                 "debug key; this APK will not install over any other build."
+            exit 0
+          fi
+          mkdir -p "$RUNNER_TEMP/signing"
+          printf '%s' "$SIGNING_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/signing/release.jks"
+          {
+            echo "ORG_GRADLE_PROJECT_keystore=$RUNNER_TEMP/signing/release.jks"
+            echo "ORG_GRADLE_PROJECT_storepass=$SIGNING_STORE_PASSWORD"
+            echo "ORG_GRADLE_PROJECT_keyalias=$SIGNING_KEY_ALIAS"
+            echo "ORG_GRADLE_PROJECT_keypass=$SIGNING_KEY_PASSWORD"
+          } >> "$GITHUB_ENV"
+
       - name: Build the debug APK
         working-directory: Source/Android
         run: |
-          set -eux
+          set -eu
           ./gradlew --no-daemon --stacktrace :app:assembleDebug \
             -PdolphinAbi="${{ github.event.inputs.abi || 'arm64-v8a' }}"
+
+      - name: Remove the keystore
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/signing"
+
+      # Prints the signing certificate so a release can be checked against its predecessor. The
+      # same fingerprint across two builds is what guarantees they install over each other.
+      - name: Report the signing certificate
+        working-directory: Source/Android
+        run: |
+          set -eu
+          python3 - app/build/outputs/apk/debug/*.apk <<'PY'
+          import hashlib, struct, sys
+
+          def blocks(path):
+              d = open(path, 'rb').read()
+              e = next(i for i in range(len(d) - 22, len(d) - 70000, -1) if d[i:i+4] == b'PK\x05\x06')
+              cd = struct.unpack_from('<I', d, e + 16)[0]
+              assert d[cd-16:cd] == b'APK Sig Block 42', 'no APK signing block'
+              p = cd - 8 - struct.unpack_from('<Q', d, cd - 24)[0] + 8
+              out = {}
+              while p < cd - 24:
+                  n, i = struct.unpack_from('<Q', d, p)[0], struct.unpack_from('<I', d, p + 8)[0]
+                  out[i] = d[p+12:p+8+n]
+                  p += 8 + n
+              return out
+
+          def seq(b):
+              p = 0
+              while p + 4 <= len(b):
+                  n = struct.unpack_from('<I', b, p)[0]
+                  yield b[p+4:p+4+n]
+                  p += 4 + n
+
+          for path in sys.argv[1:]:
+              signers = next(seq(blocks(path)[0x7109871a]))
+              for signer in seq(signers):
+                  certs = list(seq(next(seq(signer))))[1]
+                  for c in seq(certs):
+                      print(f'{path}\n  signing cert SHA-256: {hashlib.sha256(c).hexdigest()}')
+          PY
 
       - name: Upload the APK
         uses: actions/upload-artifact@v4
